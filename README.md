@@ -8,6 +8,8 @@ An interactive, hardware-accelerated **WebGL2** phase-space simulation of the Lo
 
 with Lorenz's classic parameters $`\sigma = 10`$, $`\rho = 28`$, $`\beta = 8/3`$ as the default. All three can be changed live.
 
+![Classic Chaos 3D Phase Space — Lorenz Attractor with orthogonal XY, XZ, YZ projections and equilibrium fixed points](docs/screenshots/classic-chaos.png)
+
 > The repository and script are named *lorentz*, but the system is named after meteorologist Edward **Lorenz** (1963), not the physicist Hendrik Lorentz.
 
 ## Quick Start
@@ -42,6 +44,10 @@ The **Dynamical Regime** panel has six one-click presets. Each sets the paramete
 | **Stable Spiral** | $`\rho = 14`$ | Orbits spiralling into the stable equilibria $`C^\pm`$ |
 
 All presets use $`\sigma = 10`$ and $`\beta = 8/3`$. Moving any parameter slider leaves the preset; **Defaults** restores the classic values.
+
+| Manifold Cloud (10 orbits) + 3D Velocity Vector Field | Periodic Knot ($`\rho = 99.96`$, Z-Height palette) |
+|---|---|
+| ![Manifold Cloud with 10 orbits and 3D velocity vector field](docs/screenshots/manifold-vector-field.png) | ![Periodic Knot limit cycle at rho = 99.96](docs/screenshots/periodic-knot.png) |
 
 ## Numerical Integration Methods
 
@@ -92,6 +98,9 @@ Let $`\mathbf{r}_n = (x_n, y_n, z_n)`$ and $`f(\mathbf{r}) = (\dot{x}, \dot{y}, 
 | **RK4** | Runge–Kutta | 4 | $`O(\Delta t^4)`$ | Gold standard — stays smooth and faithful across chaotic wings and high-$`\rho`$ periodic knots |
 | **AB4** | Linear multistep | 1 | $`O(\Delta t^4)`$ | Same 4th-order accuracy as RK4 with only 1 derivative eval/step, but a smaller stability region (blows up at smaller $`\Delta t`$ than RK4) |
 
+![Forward Euler vs Reference RK4 at dt = 0.012 showing discretization overshoot and live log error](docs/screenshots/euler-vs-rk4.png)
+*Compare vs Reference RK4 mode with Forward Euler at $`\Delta t = 0.012`$: the cyan Euler trajectory visibly overshoots the coral 4×-substepped RK4 reference orbit while the telemetry HUD tracks $`\log_{10}\|\text{err}\|`$ and the diverging $`x(t)`$ waveforms.*
+
 ### What Is Numerical Stability?
 
 In numerical ODE solving, **accuracy** and **stability** are two distinct properties:
@@ -139,10 +148,12 @@ At every point $`(x, y, z)`$, the Lorenz system has local Jacobian eigenvalues $
 ## Project Structure
 
 ```
-LICENSE      – MIT license
-index.html   – page layout and control panel
-style.css    – UI styling
-lorentz.js   – Lorenz system, ODE integrators, WebGL2 renderer and UI wiring
+LICENSE            – MIT license
+README.md          – documentation and numerical methods guide
+index.html         – page layout and control panel
+style.css          – UI styling
+lorentz.js         – Lorenz system, ODE integrators, WebGL2 renderer and UI wiring
+docs/screenshots/  – rendered WebGL2 preview images
 ```
 
 ## License
