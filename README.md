@@ -112,7 +112,7 @@ In numerical ODE solving, **accuracy** and **stability** are two distinct proper
 
 #### The Stability Region (Dahlquist Test Equation)
 
-To analyze stability, numerical analysts apply each method to the linear test ODE $`\dot{u} = \lambda u`$ (where $`\operatorname{Re}(\lambda) \lt 0`$, so the true solution decays to $`0`$). A single-step method transforms each step as $`u_{n+1} = R(z)\, u_n`$ with $`z = \lambda \Delta t`$:
+To analyze stability, numerical analysts apply each method to the linear test ODE $`\dot{u} = \lambda u`$ (where $`\mathrm{Re}(\lambda) \lt 0`$, so the true solution decays to $`0`$). A single-step method transforms each step as $`u_{n+1} = R(z)\, u_n`$ with $`z = \lambda \Delta t`$:
 
 - **Forward Euler**: $`R(z) = 1 + z`$ — stable only when $`|1 + z| \le 1`$ (a small circle of radius $`1`$ centered at $`-1`$, so on the negative real axis $`-2 \le \lambda \Delta t \le 0`$).
 - **Heun (RK2)**: $`R(z) = 1 + z + \frac{z^2}{2}`$ — the same real-axis interval as Euler ($`-2 \le \lambda \Delta t \le 0`$), but a larger region overall that hugs the imaginary axis much more closely, so it handles oscillatory (complex) eigenvalues far better.
@@ -125,6 +125,9 @@ At every point $`(x, y, z)`$, the Lorenz system has local Jacobian eigenvalues $
 
 - That is why **AB4** and **RK4** are both 4th-order accurate at small $`\Delta t`$, yet **AB4 blows up at a much smaller $`\Delta t`$ than RK4**.
 - **Stability vs. Chaos**: Don't confuse *numerical instability* with the Lorenz system's real physical *chaos*. Even an exact solver exhibits exponential separation between two nearby points on the attractor (largest Lyapunov exponent $`\Lambda_1 \approx 0.906`$; not to be confused with the Jacobian eigenvalues $`\lambda`$ above), yet every true trajectory remains **bounded forever** inside the attractor wings. Numerical instability, by contrast, is a purely algorithmic artifact where the solution leaves the attractor completely and explodes to $`\infty`$.
+
+![Numerical instability blowup: Adams-Bashforth 4 oscillating and escaping to infinity at dt = 0.025 while Reference RK4 stays bounded](docs/screenshots/unstable-blowup.png)
+*Numerical instability in action (**AB4** at $`\Delta t = 0.025`$ vs. Reference RK4): both start identically on the attractor, but as $`\lambda \Delta t`$ exceeds AB4's narrow multistep stability boundary, high-frequency parasitic sawtooth oscillations (visible in both the 3D cyan ribbon and the bottom-left $`x(t)`$ sparkline) amplify exponentially until the trajectory shoots out of the phase-space chamber to $`\infty`$, while the coral RK4 reference remains smoothly bounded.*
 
 ## Controls
 
