@@ -4,6 +4,19 @@ An interactive, hardware-accelerated **WebGL2** phase-space simulation of the Lo
 
 $$\dot{x} = \sigma(y - x), \qquad \dot{y} = x(\rho - z) - y, \qquad \dot{z} = xy - \beta z$$
 
+with Lorenz's classic parameters $\sigma = 10$, $\rho = 28$, $\beta = 8/3$ as the default. All three can be changed live.
+
+> The repository and script are named *lorentz*, but the system is named after meteorologist Edward **Lorenz** (1963), not the physicist Hendrik Lorentz.
+
+## Quick Start
+
+No build step and no dependencies. Open `index.html` in any browser with WebGL2 support (current Chrome, Edge, Firefox or Safari), or serve the folder locally:
+
+```bash
+python3 -m http.server 8000
+# then open http://localhost:8000
+```
+
 ## Highlights
 
 - **Multi-Method ODE Integrator** with live switching between **Forward Euler**, **Heun (Improved Euler / RK2)**, **Classic RK4**, and **4th-Order Adams–Bashforth (AB4)**, plus tunable step size $\Delta t$ and a live **Compare vs Reference RK4** mode
@@ -12,6 +25,21 @@ $$\dot{x} = \sigma(y - x), \qquad \dot{y} = x(\rho - z) - y, \qquad \dot{z} = xy
 - **Butterfly Effect Mode (`Split Δ`)**: spawns twin trajectories separated by $\Delta x = 10^{-5}$ with a live $\log_{10}\|\Delta \mathbf{r}\|$ Lyapunov divergence readout and overlaid $x_0(t)$ vs $x_1(t)$ sparkline
 - **Equilibrium Fixed Points** ($O, C^+, C^-$) and an optional **3D Velocity Vector Field** ($\dot{\mathbf{r}}$)
 - **Zero dependencies & works offline** — pure HTML, CSS, and WebGL2/JS
+
+## Dynamical Regimes (Presets)
+
+The **Dynamical Regime** panel has six one-click presets. Each sets the parameters, the number of trajectories and the color palette:
+
+| Preset | Parameters | What you see |
+|---|---|---|
+| **Classic Chaos** (default) | $\rho = 28$ | 3 trajectories tracing the familiar two-winged strange attractor |
+| **Butterfly Effect** | $\rho = 28$, $\Delta x = 10^{-5}$ | 2 twin trajectories that start almost together and then visibly separate |
+| **Manifold Cloud** | $\rho = 28$ | An ensemble of 10 orbits filling out the attractor |
+| **Periodic Knot** | $\rho = 99.96$ | A single stable periodic orbit inside a periodic window |
+| **Pre-Chaos** | $\rho = 21$ | Transient chaos: orbits wander before settling onto one of the fixed points $C^\pm$ |
+| **Stable Spiral** | $\rho = 14$ | Orbits spiralling into the stable equilibria $C^\pm$ |
+
+All presets use $\sigma = 10$ and $\beta = 8/3$. Moving any parameter slider leaves the preset; **Defaults** restores the classic values.
 
 ## Numerical Integration Methods
 
@@ -50,7 +78,7 @@ In numerical ODE solving, **accuracy** and **stability** are two distinct proper
 To analyze stability, numerical analysts apply each method to the linear test ODE $\dot{u} = \lambda u$ (where $\operatorname{Re}(\lambda) < 0$, so the true solution decays to $0$). A single-step method transforms each step as $u_{n+1} = R(z)\, u_n$ with $z = \lambda \Delta t$:
 
 - **Forward Euler**: $R(z) = 1 + z$ — stable only when $|1 + z| \le 1$ (a small circle of radius $1$ centered at $-1$, so on the negative real axis $-2 \le \lambda \Delta t \le 0$).
-- **Heun (RK2)**: $R(z) = 1 + z + \frac{z^2}{2}$ — slightly wider stability boundary, still $-2 \le \lambda \Delta t \le 0$ on the real axis, plus better handling of oscillatory (imaginary) eigenvalues.
+- **Heun (RK2)**: $R(z) = 1 + z + \frac{z^2}{2}$ — the same real-axis interval as Euler ($-2 \le \lambda \Delta t \le 0$), but a larger region overall that hugs the imaginary axis much more closely, so it handles oscillatory (complex) eigenvalues far better.
 - **RK4**: $R(z) = 1 + z + \frac{z^2}{2} + \frac{z^3}{6} + \frac{z^4}{24}$ — much larger stability region, covering down to $\lambda \Delta t \approx -2.785$ on the real axis and $\pm 2.83i$ on the imaginary axis.
 - **AB4**: Because it extrapolates from four past slopes, its stability region shrinks dramatically (only $-0.3 \le \lambda \Delta t \le 0$ on the real axis).
 
@@ -59,16 +87,7 @@ To analyze stability, numerical analysts apply each method to the linear test OD
 At every point $(x, y, z)$, the Lorenz system has local Jacobian eigenvalues $\lambda$ that describe how fast nearby states contract or swirl—and their magnitude grows with $\sigma$, $\rho$, and the instantaneous distance from the origin. When $\Delta t$ is increased until $z = \lambda \Delta t$ steps **outside** a method's stability region, errors multiply geometrically every step and the trajectory violently escapes to infinity (**numerical blowup**).
 
 - That is why **AB4** and **RK4** are both 4th-order accurate at small $\Delta t$, yet **AB4 blows up at a much smaller $\Delta t$ than RK4**.
-- **Stability vs. Chaos**: Don't confuse *numerical instability* with the Lorenz system's real physical *chaos*. Even an exact solver exhibits exponential separation between two nearby points on the attractor (positive Lyapunov exponent $\lambda_1 \approx 0.906$), yet every true trajectory remains **bounded forever** inside the attractor wings. Numerical instability, by contrast, is a purely algorithmic artifact where the solution leaves the attractor completely and explodes to $\infty$.
-
-## Running Locally
-
-Open `index.html` directly in any modern browser, or serve it locally:
-
-```bash
-python3 -m http.server 8000
-# then open http://localhost:8000
-```
+- **Stability vs. Chaos**: Don't confuse *numerical instability* with the Lorenz system's real physical *chaos*. Even an exact solver exhibits exponential separation between two nearby points on the attractor (largest Lyapunov exponent $\Lambda_1 \approx 0.906$; not to be confused with the Jacobian eigenvalues $\lambda$ above), yet every true trajectory remains **bounded forever** inside the attractor wings. Numerical instability, by contrast, is a purely algorithmic artifact where the solution leaves the attractor completely and explodes to $\infty$.
 
 ## Controls
 
@@ -81,3 +100,20 @@ python3 -m http.server 8000
 | Reset trajectories | `R` |
 | Toggle minimal Zen UI | `H` |
 | Camera planes (`3D`, `X–Z`, `X–Y`, `Y–Z`) | `1` – `4` |
+
+### Control Panel
+
+| Section | Settings |
+|---|---|
+| **System Parameters** | $\sigma$ (Prandtl number, 1–30), $\rho$ (Rayleigh number, 0.5–110), $\beta$ (geometric factor, 0.2–8) |
+| **Numerical Integrator** | Euler / Heun / RK4 / AB4, step size $\Delta t$ (0.001–0.030, default 0.0042), Compare vs Reference RK4 |
+| **Visualization** | Integration speed, trail memory (400–6000 points), filament glow, number of trajectories (1–12), color palette (Velocity, Z-Height, Orbits, Laser) |
+| **Phase-Space Layers** | 2D plane projections (XY, XZ, YZ), coordinate chamber & axes, fixed points (O, C⁺, C⁻), 3D velocity vector field, auto-orbit camera |
+
+## Project Structure
+
+```
+index.html   – page layout and control panel
+style.css    – UI styling
+lorentz.js   – Lorenz system, ODE integrators, WebGL2 renderer and UI wiring
+```
