@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lorenz Attractor — 3D Phase Space Visualizer</title>
+  <meta name="description" content="Interactive WebGL2 3D phase-space simulation of the Lorenz chaotic attractor with RK4 integration, butterfly-effect divergence, orthogonal projections, and live vector field." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="viewport" class="viewport">
+    <canvas id="gl-canvas" aria-label="Interactive 3D Lorenz Attractor phase space visualization"></canvas>
+    <canvas id="hud-canvas" aria-hidden="true"></canvas>
+    <div id="webgl-fallback" class="fallback" hidden>
+      <h2>WebGL2 Unavailable</h2>
+      <p>Your browser or GPU context does not support WebGL2. Please enable hardware acceleration or use a modern browser.</p>
+    </div>
+  </div>
+
+  <!-- Top-left title & governing ODE badge -->
+  <header class="brand-hud" id="brand-hud">
+    <div class="brand-title-row">
+      <span class="pulse-dot" id="status-dot" aria-hidden="true"></span>
+      <h1>Lorenz Attractor</h1>
+      <span class="badge">Phase Space</span>
+    </div>
+    <div class="equations" aria-label="Lorenz differential equations">
+      <span><var>ẋ</var> = <em class="sym-s">σ</em>(<var>y</var> − <var>x</var>)</span>
+      <span><var>ẏ</var> = <var>x</var>(<em class="sym-r">ρ</em> − <var>z</var>) − <var>y</var></span>
+      <span><var>ż</var> = <var>xy</var> − <em class="sym-b">β</em><var>z</var></span>
+    </div>
+  </header>
+
+  <!-- Quick toolbar (top-right) -->
+  <div class="top-actions">
+    <div class="camera-pills" role="group" aria-label="Camera views">
+      <button type="button" class="pill-btn active" data-view="iso" title="3D Perspective (1)">3D</button>
+      <button type="button" class="pill-btn" data-view="xz" title="X–Z Butterfly Plane (2)">X–Z</button>
+      <button type="button" class="pill-btn" data-view="xy" title="X–Y Top Plane (3)">X–Y</button>
+      <button type="button" class="pill-btn" data-view="yz" title="Y–Z Side Plane (4)">Y–Z</button>
+    </div>
+    <button type="button" id="btn-toggle-panel" class="icon-btn" title="Toggle Controls (H)" aria-expanded="true" aria-controls="control-panel">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="4" y1="6" x2="20" y2="6"></line>
+        <line x1="4" y1="12" x2="20" y2="12"></line>
+        <line x1="4" y1="18" x2="20" y2="18"></line>
+        <circle cx="9" cy="6" r="2" fill="currentColor"></circle>
+        <circle cx="15" cy="12" r="2" fill="currentColor"></circle>
+        <circle cx="10" cy="18" r="2" fill="currentColor"></circle>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Bottom-left live phase-space telemetry & sparkline -->
+  <section class="telemetry-hud" id="telemetry-hud" aria-label="Live simulation telemetry">
+    <div class="telemetry-grid">
+      <div class="metric">
+        <span class="metric-label">x(t)</span>
+        <span class="metric-value" id="val-x">0.00</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">y(t)</span>
+        <span class="metric-value" id="val-y">0.00</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">z(t)</span>
+        <span class="metric-value" id="val-z">0.00</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">‖v‖</span>
+        <span class="metric-value accent" id="val-speed">0.0</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">t</span>
+        <span class="metric-value muted" id="val-time">0.00</span>
+      </div>
+      <div class="metric" id="metric-divergence" hidden>
+        <span class="metric-label" id="label-divergence">log₁₀‖Δr‖</span>
+        <span class="metric-value warm" id="val-div">-5.00</span>
+      </div>
+    </div>
+    <div class="sparkline-wrap">
+      <span class="sparkline-label" id="sparkline-label">x(t) phase waveform</span>
+      <canvas id="sparkline-canvas" width="260" height="44"></canvas>
+    </div>
+  </section>
+
+  <!-- Subtle bottom-center interaction hint -->
+  <div class="hint-bar" id="hint-bar">
+    <span>Drag to orbit</span>
+    <span class="sep">·</span>
+    <span>Scroll to zoom</span>
+    <span class="sep">·</span>
+    <span>Shift+Drag to pan</span>
+    <span class="sep">·</span>
+    <span><kbd>Space</kbd> Pause</span>
+    <span class="sep">·</span>
+    <span><kbd>H</kbd> Hide UI</span>
+  </div>
+
+  <!-- Glassmorphic control drawer (right) -->
+  <aside class="control-panel" id="control-panel" aria-label="Simulation controls">
+    <div class="panel-scroll">
+      <!-- Playback -->
+      <div class="panel-section">
+        <div class="action-row">
+          <button type="button" id="btn-play" class="btn-primary">
+            <svg id="icon-pause" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+            <svg id="icon-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden><polygon points="6,4 20,12 6,20"/></svg>
+            <span id="label-play">Pause</span>
+          </button>
+          <button type="button" id="btn-reset" class="btn-secondary" title="Reset trajectories (R)">Reset</button>
+          <button type="button" id="btn-perturb" class="btn-secondary" title="Spawn twin trajectory offset by 10⁻⁵">Split Δ</button>
+        </div>
+      </div>
+
+      <!-- Dynamical Regimes / Presets -->
+      <div class="panel-section">
+        <h2 class="section-title">Dynamical Regime</h2>
+        <div class="preset-grid" id="preset-grid">
+          <button type="button" class="preset-btn active" data-preset="classic">
+            <span class="preset-name">Classic Chaos</span>
+            <span class="preset-meta">ρ = 28</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="butterfly">
+            <span class="preset-name">Butterfly Effect</span>
+            <span class="preset-meta">Δx = 10⁻⁵</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="ensemble">
+            <span class="preset-name">Manifold Cloud</span>
+            <span class="preset-meta">10 orbits</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="periodic">
+            <span class="preset-name">Periodic Knot</span>
+            <span class="preset-meta">ρ = 99.96</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="transient">
+            <span class="preset-name">Pre-Chaos</span>
+            <span class="preset-meta">ρ = 21</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="spiral">
+            <span class="preset-name">Stable Spiral</span>
+            <span class="preset-meta">ρ = 14</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Lorenz Parameters -->
+      <div class="panel-section">
+        <div class="section-header">
+          <h2 class="section-title">System Parameters</h2>
+          <button type="button" id="btn-defaults" class="text-btn">Defaults</button>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="slider-sigma"><em class="sym-s">σ</em> Prandtl number</label>
+            <output id="out-sigma" for="slider-sigma">10.00</output>
+          </div>
+          <input type="range" id="slider-sigma" min="1" max="30" step="0.1" value="10" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="slider-rho"><em class="sym-r">ρ</em> Rayleigh number</label>
+            <output id="out-rho" for="slider-rho">28.00</output>
+          </div>
+          <input type="range" id="slider-rho" min="0.5" max="110" step="0.1" value="28" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="slider-beta"><em class="sym-b">β</em> Geometric factor</label>
+            <output id="out-beta" for="slider-beta">2.67</output>
+          </div>
+          <input type="range" id="slider-beta" min="0.2" max="8" step="0.01" value="2.6667" />
+        </div>
+      </div>
+
+      <!-- Numerical Integrator -->
+      <div class="panel-section">
+        <div class="section-header">
+          <h2 class="section-title">Numerical Integrator</h2>
+          <span class="method-order" id="method-order">O(Δt⁴)</span>
+        </div>
+
+        <div class="segmented" id="integrator-selector" role="radiogroup" aria-label="Numerical integration method">
+          <button type="button" class="seg-btn" data-method="euler" title="Forward Euler (1st order)">Euler</button>
+          <button type="button" class="seg-btn" data-method="heun" title="Heun / Improved Euler / RK2 (2nd order)">Heun</button>
+          <button type="button" class="seg-btn active" data-method="rk4" title="Classic Runge–Kutta (4th order)">RK4</button>
+          <button type="button" class="seg-btn" data-method="ab4" title="Adams–Bashforth 4-step (4th order)">AB4</button>
+        </div>
+
+        <p class="method-note" id="method-note">Classic Runge–Kutta · 4 evals/step</p>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="slider-dt">Step Size (Δt)</label>
+            <output id="out-dt" for="slider-dt">0.0042</output>
+          </div>
+          <input type="range" id="slider-dt" min="0.001" max="0.030" step="0.0002" value="0.0042" />
+        </div>
+
+        <label class="toggle-item">
+          <span>Compare vs Reference RK4</span>
+          <input type="checkbox" id="chk-compare-rk4" />
+          <span class="switch" aria-hidden="true"></span>
+        </label>
+      </div>
+
+      <!-- Simulation & Visual Tuning -->
+      <div class="panel-section">
+        <h2 class="section-title">Visualization</h2>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="slider-speed">Integration Speed</label>
+            <output id="out-speed" for="slider-speed">1.0×</output>
+          </div>
+          <input type="range" id="slider-speed" min="0.1" max="3.5" step="0.05" value="1.0" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="slider-trail">Trail Memory</label>
+            <output id="out-trail" for="slider-trail">3500</output>
+          </div>
+          <input type="range" id="slider-trail" min="400" max="6000" step="100" value="3500" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="slider-width">Filament Glow</label>
+            <output id="out-width" for="slider-width">1.0×</output>
+          </div>
+          <input type="range" id="slider-width" min="0.4" max="2.2" step="0.05" value="1.0" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="slider-count">Trajectories</label>
+            <output id="out-count" for="slider-count">3</output>
+          </div>
+          <input type="range" id="slider-count" min="1" max="12" step="1" value="3" />
+        </div>
+
+        <div class="palette-row">
+          <span class="field-label">Color Mapping</span>
+          <div class="segmented" id="palette-selector" role="radiogroup" aria-label="Color mapping">
+            <button type="button" class="seg-btn active" data-palette="0">Velocity</button>
+            <button type="button" class="seg-btn" data-palette="1">Z-Height</button>
+            <button type="button" class="seg-btn" data-palette="2">Orbits</button>
+            <button type="button" class="seg-btn" data-palette="3">Laser</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phase Space Layers -->
+      <div class="panel-section">
+        <h2 class="section-title">Phase-Space Layers</h2>
+        <div class="toggle-list">
+          <label class="toggle-item">
+            <span>2D Plane Projections (XY, XZ, YZ)</span>
+            <input type="checkbox" id="chk-projections" checked />
+            <span class="switch" aria-hidden="true"></span>
+          </label>
+          <label class="toggle-item">
+            <span>3D Coordinate Chamber &amp; Axes</span>
+            <input type="checkbox" id="chk-box" checked />
+            <span class="switch" aria-hidden="true"></span>
+          </label>
+          <label class="toggle-item">
+            <span>Fixed Points (O, C⁺, C⁻)</span>
+            <input type="checkbox" id="chk-equilibria" checked />
+            <span class="switch" aria-hidden="true"></span>
+          </label>
+          <label class="toggle-item">
+            <span>3D Velocity Vector Field</span>
+            <input type="checkbox" id="chk-field" />
+            <span class="switch" aria-hidden="true"></span>
+          </label>
+          <label class="toggle-item">
+            <span>Auto-Orbit Camera</span>
+            <input type="checkbox" id="chk-orbit" checked />
+            <span class="switch" aria-hidden="true"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <script src="lorentz.js"></script>
+</body>
+</html>
