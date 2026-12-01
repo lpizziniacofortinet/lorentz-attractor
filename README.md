@@ -1,5 +1,9 @@
 # Lorenz Attractor — 3D Phase Space Visualizer
 
+[![Live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://lpizziniacofortinet.github.io/lorentz-attractor/) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+**▶ [Try it live in your browser](https://lpizziniacofortinet.github.io/lorentz-attractor/)**
+
 An interactive, hardware-accelerated **WebGL2** phase-space simulation of the Lorenz chaotic system:
 
 ```math
@@ -8,13 +12,13 @@ An interactive, hardware-accelerated **WebGL2** phase-space simulation of the Lo
 
 with Lorenz's classic parameters $`\sigma = 10`$, $`\rho = 28`$, $`\beta = 8/3`$ as the default. All three can be changed live.
 
-![Classic Chaos 3D Phase Space — Lorenz Attractor with orthogonal XY, XZ, YZ projections and equilibrium fixed points](docs/screenshots/classic-chaos.png)
+[![Classic Chaos 3D Phase Space — Lorenz Attractor with orthogonal XY, XZ, YZ projections and equilibrium fixed points](docs/screenshots/classic-chaos.png)](https://lpizziniacofortinet.github.io/lorentz-attractor/)
 
 > The repository and script are named *lorentz*, but the system is named after meteorologist Edward **Lorenz** (1963), not the physicist Hendrik Lorentz.
 
 ## Quick Start
 
-No build step and no dependencies. Open `index.html` in any browser with WebGL2 support (current Chrome, Edge, Firefox or Safari), or serve the folder locally:
+The easiest way is the [live demo](https://lpizziniacofortinet.github.io/lorentz-attractor/). To run it yourself: no build step and no dependencies. Open `index.html` in any browser with WebGL2 support (current Chrome, Edge, Firefox or Safari), or serve the folder locally:
 
 ```bash
 python3 -m http.server 8000
