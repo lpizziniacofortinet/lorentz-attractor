@@ -112,7 +112,7 @@ In numerical ODE solving, **accuracy** and **stability** are two distinct proper
 
 #### The Stability Region (Dahlquist Test Equation)
 
-To analyze stability, numerical analysts apply each method to the linear test ODE $`\dot{u} = \lambda u`$ (where $`\operatorname{Re}(\lambda) < 0`$, so the true solution decays to $`0`$). A single-step method transforms each step as $`u_{n+1} = R(z)\, u_n`$ with $`z = \lambda \Delta t`$:
+To analyze stability, numerical analysts apply each method to the linear test ODE $`\dot{u} = \lambda u`$ (where $`\operatorname{Re}(\lambda) \lt 0`$, so the true solution decays to $`0`$). A single-step method transforms each step as $`u_{n+1} = R(z)\, u_n`$ with $`z = \lambda \Delta t`$:
 
 - **Forward Euler**: $`R(z) = 1 + z`$ — stable only when $`|1 + z| \le 1`$ (a small circle of radius $`1`$ centered at $`-1`$, so on the negative real axis $`-2 \le \lambda \Delta t \le 0`$).
 - **Heun (RK2)**: $`R(z) = 1 + z + \frac{z^2}{2}`$ — the same real-axis interval as Euler ($`-2 \le \lambda \Delta t \le 0`$), but a larger region overall that hugs the imaginary axis much more closely, so it handles oscillatory (complex) eigenvalues far better.
