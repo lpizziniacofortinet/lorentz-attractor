@@ -113,7 +113,12 @@ At every point $(x, y, z)$, the Lorenz system has local Jacobian eigenvalues $\l
 ## Project Structure
 
 ```
+LICENSE      – MIT license
 index.html   – page layout and control panel
 style.css    – UI styling
 lorentz.js   – Lorenz system, ODE integrators, WebGL2 renderer and UI wiring
 ```
+
+## License
+
+Released under the [MIT License](LICENSE).
