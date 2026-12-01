@@ -55,39 +55,41 @@ Because the Lorenz system has no closed-form analytical solution, trajectories m
 
 Let $`\mathbf{r}_n = (x_n, y_n, z_n)`$ and $`f(\mathbf{r}) = (\dot{x}, \dot{y}, \dot{z})`$:
 
-1. **Forward Euler (`euler`)** — 1st order, $`O(\Delta t)`$, 1 evaluation/step:
+#### 1. Forward Euler (`euler`) — 1st order, $`O(\Delta t)`$, 1 evaluation/step
 
-   ```math
-   \mathbf{r}_{n+1} = \mathbf{r}_n + \Delta t\, f(\mathbf{r}_n)
-   ```
+```math
+\mathbf{r}_{n+1} = \mathbf{r}_n + \Delta t\, f(\mathbf{r}_n)
+```
 
-2. **Heun's Method / Improved Euler / RK2 (`heun`)** — 2nd order, $`O(\Delta t^2)`$, 2 evaluations/step:
+#### 2. Heun's Method / Improved Euler / RK2 (`heun`) — 2nd order, $`O(\Delta t^2)`$, 2 evaluations/step
 
-   ```math
-   \begin{aligned}
-   k_1 &= f(\mathbf{r}_n) \\
-   k_2 &= f(\mathbf{r}_n + \Delta t\, k_1) \\
-   \mathbf{r}_{n+1} &= \mathbf{r}_n + \frac{\Delta t}{2}(k_1 + k_2)
-   \end{aligned}
-   ```
+```math
+\begin{aligned}
+k_1 &= f(\mathbf{r}_n) \\
+k_2 &= f(\mathbf{r}_n + \Delta t\, k_1) \\
+\mathbf{r}_{n+1} &= \mathbf{r}_n + \frac{\Delta t}{2}(k_1 + k_2)
+\end{aligned}
+```
 
-3. **Classic Runge–Kutta (`rk4`, default)** — 4th order, $`O(\Delta t^4)`$, 4 evaluations/step:
+#### 3. Classic Runge–Kutta (`rk4`, default) — 4th order, $`O(\Delta t^4)`$, 4 evaluations/step
 
-   ```math
-   \begin{aligned}
-   k_1 &= f(\mathbf{r}_n) \\
-   k_2 &= f\left(\mathbf{r}_n + \tfrac{\Delta t}{2}\, k_1\right) \\
-   k_3 &= f\left(\mathbf{r}_n + \tfrac{\Delta t}{2}\, k_2\right) \\
-   k_4 &= f(\mathbf{r}_n + \Delta t\, k_3) \\
-   \mathbf{r}_{n+1} &= \mathbf{r}_n + \frac{\Delta t}{6}(k_1 + 2k_2 + 2k_3 + k_4)
-   \end{aligned}
-   ```
+```math
+\begin{aligned}
+k_1 &= f(\mathbf{r}_n) \\
+k_2 &= f\!\left(\mathbf{r}_n + \frac{\Delta t}{2}\, k_1\right) \\
+k_3 &= f\!\left(\mathbf{r}_n + \frac{\Delta t}{2}\, k_2\right) \\
+k_4 &= f(\mathbf{r}_n + \Delta t\, k_3) \\
+\mathbf{r}_{n+1} &= \mathbf{r}_n + \frac{\Delta t}{6}(k_1 + 2k_2 + 2k_3 + k_4)
+\end{aligned}
+```
 
-4. **Adams–Bashforth 4 (`ab4`)** — 4th-order linear multistep, $`O(\Delta t^4)`$, 1 evaluation/step (bootstrapped with RK4 for the first 3 steps):
+#### 4. Adams–Bashforth 4 (`ab4`) — 4th-order linear multistep, $`O(\Delta t^4)`$, 1 evaluation/step
 
-   ```math
-   \mathbf{r}_{n+1} = \mathbf{r}_n + \frac{\Delta t}{24}\bigl(55 f_n - 59 f_{n-1} + 37 f_{n-2} - 9 f_{n-3}\bigr)
-   ```
+Bootstrapped with RK4 for the first 3 steps:
+
+```math
+\mathbf{r}_{n+1} = \mathbf{r}_n + \frac{\Delta t}{24}\bigl(55 f_n - 59 f_{n-1} + 37 f_{n-2} - 9 f_{n-3}\bigr)
+```
 
 ### Method Comparison
 
